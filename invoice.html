@@ -1,0 +1,2710 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Social Cults — Invoice Generator Pro</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: white; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05); }
+    .pill { border-radius: 999px; padding: 4px 10px; font-weight: 500; font-size: 11px; display: inline-block; }
+    .dropzone { border: 2px dashed #cbd5e1; border-radius: 6px; padding: 10px; text-align: center; cursor: pointer; background: #f8fafc; transition: border-color 0.2s; }
+    .dropzone:hover { border-color: #94a3b8; }
+    .sig-line { border-top: 1px solid #e2e8f0; margin-top: 8px; padding-top: 4px; text-align: center; font-size: 11px; color: #64748b; }
+    .compact-input { border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; font-size: 13px; width: 100%; transition: border-color 0.2s; }
+    .compact-input:focus { outline: none; border-color: #94a3b8; }
+    .compact-label { font-size: 12px; font-weight: 500; color: #475569; margin-bottom: 4px; display: block; }
+    .tab-btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; border: 1px solid #e2e8f0; background: white; transition: all 0.2s; }
+    .tab-btn:hover { background: #f1f5f9; }
+    .tab-btn.active { background: #0f172a; color: white; border-color: #0f172a; }
+    .action-btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+    .primary-btn { background: #0f172a; color: white; }
+    .primary-btn:hover { background: #1e293b; }
+    .secondary-btn { background: #f1f5f9; color: #475569; }
+    .secondary-btn:hover { background: #e2e8f0; }
+    .danger-btn { background: #fee2e2; color: #dc2626; }
+    .danger-btn:hover { background: #fecaca; }
+    .success-btn { background: #dcfce7; color: #16a34a; }
+    .success-btn:hover { background: #bbf7d0; }
+    
+    /* PDF print styles */
+    @media print {
+      body * { 
+        visibility: hidden;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #invoice-preview, #invoice-preview * { 
+        visibility: visible;
+        position: relative !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      #invoice-preview { 
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 15mm !important;
+        background: white !important;
+      }
+      .no-print, .edit-terms-btn, [class*="no-print"] { 
+        display: none !important; 
+      }
+      .print-only { 
+        display: block !important; 
+      }
+      /* Ensure proper positioning for PDF */
+      .print-description, .print-signature, .print-terms {
+        position: static !important;
+        margin-top: 20px !important;
+        page-break-inside: avoid !important;
+      }
+      
+      /* Signature alignment for print */
+      .print-signature {
+        float: right !important;
+        text-align: right !important;
+        width: 200px !important;
+        margin-top: 40px !important;
+        margin-right: 0 !important;
+      }
+      
+      .print-description {
+        clear: both !important;
+      }
+    }
+    
+    .modal-center { max-width: 900px; width: calc(100% - 40px); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.2s ease; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Custom print styles for A4 - FIXED */
+    @media print {
+      @page { 
+        margin: 15mm !important;
+        size: A4 portrait !important;
+      }
+      body { 
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+      }
+      #invoice-preview { 
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: white !important;
+        position: static !important;
+        top: auto !important;
+        left: auto !important;
+      }
+      
+      /* Fix for terms positioning */
+      .print-terms { 
+        position: relative !important;
+        bottom: auto !important;
+        left: auto !important;
+        right: auto !important;
+        margin-top: 30px !important;
+        margin-bottom: 10px !important;
+        padding-top: 15px !important;
+        border-top: 1px solid #e2e8f0 !important;
+        font-size: 10px !important;
+        color: #64748b !important;
+        page-break-inside: avoid !important;
+        clear: both !important;
+      }
+      
+      /* Signature on right side for print */
+      .print-signature {
+        position: relative !important;
+        float: right !important;
+        text-align: right !important;
+        width: 200px !important;
+        margin-top: 40px !important;
+        margin-right: 0 !important;
+        bottom: auto !important;
+        left: auto !important;
+        page-break-inside: avoid !important;
+      }
+      
+      .print-description {
+        position: relative !important;
+        bottom: auto !important;
+        left: auto !important;
+        right: auto !important;
+        margin-top: 20px !important;
+        font-size: 11px !important;
+        color: #475569 !important;
+        page-break-inside: avoid !important;
+        clear: both !important;
+      }
+      
+      /* Hide screen elements */
+      .screen-only { display: none !important; }
+      
+      /* Ensure content fits on one page */
+      .invoice-content {
+        min-height: 240mm !important;
+        max-height: 240mm !important;
+        overflow: hidden !important;
+      }
+    }
+    
+    .icon-btn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+    .icon-btn-sm { width: 24px; height: 24px; font-size: 12px; }
+    .terms-item { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+    .terms-input { flex: 1; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 8px; font-size: 12px; }
+    .edit-terms-btn { position: absolute; top: 10px; right: 10px; }
+    
+    /* Special class for PDF generation */
+    .pdf-mode .print-only { display: block !important; }
+    .pdf-mode .screen-only { display: none !important; }
+    .pdf-mode .edit-terms-btn { display: none !important; }
+    
+    /* Signature alignment for PDF mode */
+    .pdf-mode .print-signature {
+      float: right !important;
+      text-align: right !important;
+      width: 200px !important;
+      margin-top: 40px !important;
+      margin-right: 0 !important;
+      clear: none !important;
+    }
+    
+    .pdf-mode .print-description {
+      clear: both !important;
+    }
+    
+    /* Screen-only signature layout */
+    .signature-right {
+      float: right;
+      text-align: right;
+      width: 200px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+<div class="max-w-7xl mx-auto p-5">
+  
+  <!-- HEADER -->
+  <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div class="flex items-center gap-3">
+      <img id="main-logo" src="https://www.socialcults.com/images/client/logo.png" onerror="this.src='/mnt/data/logo.png'" class="h-12 object-contain" alt="Logo" />
+      <div>
+        <h1 class="text-xl font-bold text-slate-800">Social Cults Invoice Pro</h1>
+        <p class="text-xs text-slate-500">Professional invoice management with GST</p>
+      </div>
+    </div>
+    
+    <div class="flex flex-wrap gap-2 items-center no-print">
+      <div class="flex items-center gap-2">
+        <select id="header-company-select" class="compact-input text-sm w-48">
+          <option value="">-- Select Company --</option>
+        </select>
+        <button id="btn-manage-company" class="action-btn secondary-btn">
+          <i class="fas fa-building mr-1"></i> Companies
+        </button>
+      </div>
+      <div class="flex gap-2">
+        <button id="btn-create-invoice" class="tab-btn active">
+          <i class="fas fa-plus-circle mr-1"></i> Create Invoice
+        </button>
+        <button id="btn-history" class="tab-btn">
+          <i class="fas fa-history mr-1"></i> History
+        </button>
+        <button id="btn-share" class="action-btn success-btn no-print">
+          <i class="fas fa-share-alt mr-1"></i> Share
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- CREATE TAB -->
+    <section id="tab-create" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        
+        <!-- LEFT COLUMN: Client & Settings -->
+        <div class="space-y-5">
+          
+          <!-- Client Information Card -->
+          <div class="card p-4">
+            <h3 class="text-sm font-semibold text-slate-800 mb-3">
+              <i class="fas fa-user-circle mr-2"></i>Client Information
+            </h3>
+            <div class="space-y-3">
+              <input id="client-name" class="compact-input" placeholder="Client / Company Name" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="client-phone" class="compact-input" placeholder="Phone" />
+                <input id="client-email" class="compact-input" placeholder="Email" />
+              </div>
+              <textarea id="client-address" rows="3" class="compact-input" placeholder="Address & GSTIN"></textarea>
+            </div>
+          </div>
+          
+          <!-- Invoice Settings Card -->
+          <div class="card p-4">
+            <h3 class="text-sm font-semibold text-slate-800 mb-3">
+              <i class="fas fa-cog mr-2"></i>Invoice Settings
+            </h3>
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="compact-label">Invoice #</label>
+                  <input id="invoice-number" class="compact-input" readonly />
+                </div>
+                <div>
+                  <label class="compact-label">Date</label>
+                  <input id="invoice-date" type="date" class="compact-input" />
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="compact-label">Status</label>
+                  <select id="invoice-status" class="compact-input">
+                    <option value="Pending">Pending</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Overdue">Overdue</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="compact-label">Currency</label>
+                  <select id="currency" class="compact-input">
+                    <option value="₹">INR (₹)</option>
+                    <option value="$">USD ($)</option>
+                    <option value="€">EUR (€)</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="compact-label">GST Slab</label>
+                  <select id="tax-slab" class="compact-input">
+                    <option value="0">No Tax</option>
+                    <option value="0.05">5%</option>
+                    <option value="0.12">12%</option>
+                    <option value="0.18" selected>18%</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="compact-label">GST Mode</label>
+                  <select id="tax-mode" class="compact-input">
+                    <option value="cgst">CGST+SGST</option>
+                    <option value="igst">IGST</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div>
+                <label class="compact-label">Discount (flat)</label>
+                <input id="discount" type="number" min="0" step="0.01" class="compact-input" value="0" />
+              </div>
+
+              <div>
+                <label class="compact-label">Description for Invoice</label>
+                <textarea id="invoice-description" rows="2" class="compact-input" placeholder="Add description that will appear above signature"></textarea>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Admin Signature Card -->
+          <div class="card p-4">
+            <h3 class="text-sm font-semibold text-slate-800 mb-3">
+              <i class="fas fa-signature mr-2"></i>Admin Signature
+            </h3>
+            <div id="sig-dropzone" class="dropzone mb-2 text-xs">
+              Click or drop signature image (PNG, JPG, WebP)
+            </div>
+            <input id="admin-sig-file" type="file" accept="image/*" class="hidden" />
+            <div id="admin-sig-preview" class="border rounded p-2 h-20 flex items-center justify-center text-xs text-slate-500">
+              No signature uploaded
+            </div>
+            <div class="flex gap-2 mt-2">
+              <label for="admin-sig-file" class="action-btn secondary-btn flex-1 text-center">
+                <i class="fas fa-upload mr-1"></i> Upload
+              </label>
+              <button id="remove-admin-sig" class="action-btn danger-btn flex-1">
+                <i class="fas fa-trash mr-1"></i> Remove
+              </button>
+            </div>
+          </div>
+          
+        </div>
+        
+        <!-- RIGHT COLUMN (2/3 width): Items & Preview -->
+        <div class="lg:col-span-2 space-y-5">
+          
+          <!-- Items Table Card -->
+          <div class="card p-4">
+            <div class="flex justify-between items-center mb-4">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-800">
+                  <i class="fas fa-list-alt mr-2"></i>Invoice Items
+                </h3>
+                <p class="text-xs text-slate-500">Add services, quantity, and unit price</p>
+              </div>
+              <div class="flex gap-2">
+                <button id="add-item" class="action-btn primary-btn text-xs">
+                  <i class="fas fa-plus mr-1"></i> Add Item
+                </button>
+                <button id="clear-items" class="action-btn secondary-btn text-xs">
+                  <i class="fas fa-trash mr-1"></i> Clear All
+                </button>
+              </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-xs text-slate-600 bg-slate-50">
+                  <tr>
+                    <th class="p-2 text-left w-10">#</th>
+                    <th class="p-2 text-left">Description</th>
+                    <th class="p-2 text-left w-40">Service Type</th>
+                    <th class="p-2 text-right w-20">Qty</th>
+                    <th class="p-2 text-right w-28">Rate</th>
+                    <th class="p-2 text-right w-28">Amount</th>
+                    <th class="p-2 w-10 no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="items-body"></tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- Preview & Actions -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            
+            <!-- Preview Card (2/3 width) - UPDATED FOR PDF -->
+            <div id="invoice-preview" class="card p-5 lg:col-span-2 relative" style="min-height: 800px;">
+              <!-- Main Content -->
+              <div class="flex justify-between items-start">
+                <div>
+                  <img id="preview-logo" src="" onerror="this.src='/mnt/data/logo.png'" class="h-10 object-contain" alt="Logo" />
+                  <div id="preview-company" class="mt-2 text-xs text-slate-600 whitespace-pre-line"></div>
+                </div>
+                <div class="text-right">
+                  <div id="preview-number" class="font-bold text-lg"></div>
+                  <div id="preview-date" class="text-xs text-slate-500"></div>
+                  <div id="preview-status" class="mt-1"></div>
+                </div>
+              </div>
+              
+              <hr class="my-4 border-slate-200" />
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <div class="font-semibold text-slate-700">Bill To</div>
+                  <div id="preview-client" class="text-xs text-slate-600 whitespace-pre-line mt-1"></div>
+                </div>
+                <div>
+                  <div class="font-semibold text-slate-700">Payment Details</div>
+                  <div id="preview-bank" class="text-xs text-slate-600 whitespace-pre-line mt-1"></div>
+                </div>
+              </div>
+              
+              <div class="mt-4">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-50">
+                    <tr>
+                      <th class="p-2 text-left">#</th>
+                      <th class="p-2 text-left">Item</th>
+                      <th class="p-2 text-right">Qty</th>
+                      <th class="p-2 text-right">Rate</th>
+                      <th class="p-2 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="preview-lines"></tbody>
+                </table>
+              </div>
+              
+              <div class="mt-4 flex justify-end">
+                <div class="w-64 text-sm space-y-1">
+                  <div class="flex justify-between"><span class="text-slate-600">Subtotal</span><span id="preview-subtotal"></span></div>
+                  <div class="flex justify-between"><span id="preview-tax-label" class="text-slate-600">Tax</span><span id="preview-tax"></span></div>
+                  <div class="flex justify-between"><span class="text-slate-600">Discount</span><span id="preview-discount"></span></div>
+                  <hr class="my-2 border-slate-200" />
+                  <div class="flex justify-between font-bold text-lg"><span>Total</span><span id="preview-total"></span></div>
+                </div>
+              </div>
+              
+              <!-- Print-only elements (hidden on screen, visible in print/PDF) -->
+              <div class="print-description hidden print:block">
+                <div class="font-semibold text-xs text-slate-700 mb-1">Description</div>
+                <div id="print-description-text" class="text-xs text-slate-600 whitespace-pre-line border border-slate-200 rounded p-3 mt-1"></div>
+              </div>
+              
+              <div class="print-signature hidden print:block" style="float: right; text-align: right; width: 200px; margin-top: 40px;">
+                <div class="font-semibold text-xs text-slate-700">Authorized Signature</div>
+                <div id="print-sig-block" class="border border-slate-200 rounded p-3 h-24 flex items-center justify-center mt-1">
+                  <div id="print-sig-image" class="text-slate-400 text-xs">No signature uploaded</div>
+                </div>
+                <div class="sig-line">Authorized Signature</div>
+              </div>
+              
+              <div class="print-terms hidden print:block mt-6" style="clear: both;">
+                <div class="font-semibold text-xs text-slate-700 mb-1">Terms & Conditions</div>
+                <ul id="print-terms-list" class="list-disc pl-4 text-xs text-slate-600 space-y-0">
+                  <!-- Dynamic terms will be inserted here -->
+                </ul>
+                <div class="text-xs text-slate-500 mt-2 text-center">Thank you for your business!</div>
+              </div>
+              
+              <!-- Screen-only elements (hidden in print) -->
+              <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4 screen-only">
+                <div>
+                  <div class="font-semibold text-xs text-slate-700">Description</div>
+                  <div id="screen-description" class="text-xs text-slate-600 whitespace-pre-line mt-1 border border-slate-200 rounded p-3 min-h-20"></div>
+                </div>
+                <div class="signature-right">
+                  <div class="font-semibold text-xs text-slate-700">Authorized Signature</div>
+                  <div id="sig-block" class="border border-slate-200 rounded p-3 h-28 flex items-center justify-center mt-1">
+                    <div id="sig-image" class="text-slate-400 text-xs">No signature uploaded</div>
+                  </div>
+                  <div class="sig-line">Authorized Signature</div>
+                </div>
+              </div>
+              
+              <div class="mt-4 screen-only relative" style="clear: both;">
+                <div class="font-semibold text-xs text-slate-700 mb-2">Terms & Conditions</div>
+                <button id="edit-terms-btn" class="edit-terms-btn icon-btn secondary-btn icon-btn-sm no-print">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <ul id="terms-list" class="list-disc pl-4 text-xs text-slate-600 mt-1 space-y-1">
+                  <!-- Dynamic terms will be inserted here -->
+                </ul>
+              </div>
+            </div>
+            
+            <!-- Actions & Totals Sidebar -->
+            <div class="space-y-4">
+              <!-- Totals Card -->
+              <div class="card p-4">
+                <div class="space-y-2">
+                  <div class="flex justify-between text-sm"><span class="text-slate-600">Subtotal</span><span id="side-subtotal">₹0.00</span></div>
+                  <div class="flex justify-between text-sm"><span id="side-tax-label" class="text-slate-600">Tax</span><span id="side-tax">₹0.00</span></div>
+                  <div class="flex justify-between text-sm"><span class="text-slate-600">Discount</span><span id="side-discount">₹0.00</span></div>
+                  <hr class="my-2 border-slate-200" />
+                  <div class="flex justify-between font-bold text-lg"><span>Grand Total</span><span id="side-total">₹0.00</span></div>
+                </div>
+              </div>
+              
+              <!-- Action Buttons -->
+              <div class="card p-4 no-print space-y-2">
+                <button id="btn-save" class="action-btn primary-btn w-full">
+                  <i class="fas fa-save mr-2"></i> Save Invoice
+                </button>
+                <button id="btn-pdf" class="action-btn primary-btn w-full" style="background: #2563eb;">
+                  <i class="fas fa-file-pdf mr-2"></i> Download PDF
+                </button>
+                <button id="btn-print" class="action-btn primary-btn w-full" style="background: #059669;">
+                  <i class="fas fa-print mr-2"></i> Print
+                </button>
+                <button id="btn-email" class="action-btn secondary-btn w-full">
+                  <i class="fas fa-envelope mr-2"></i> Send Email
+                </button>
+                <button id="btn-share-invoice" class="action-btn success-btn w-full">
+                  <i class="fas fa-share-alt mr-2"></i> Share Invoice
+                </button>
+              </div>
+              
+              <!-- Recent Invoices -->
+              <div class="card p-4">
+                <div class="font-semibold text-sm text-slate-800 mb-3">
+                  <i class="fas fa-clock mr-2"></i>Recent Invoices
+                </div>
+                <div id="saved-list" class="space-y-2 max-h-48 overflow-y-auto scrollbar-hide">
+                  <!-- Dynamic content -->
+                </div>
+              </div>
+            </div>
+            
+          </div>
+          
+        </div>
+        
+      </div>
+    </section>
+    
+    <!-- HISTORY TAB -->
+    <section id="tab-history" class="hidden">
+      <div class="card p-4">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-800">
+              <i class="fas fa-history mr-2"></i>Invoice History
+            </h3>
+            <p class="text-xs text-slate-500">All invoices saved locally</p>
+          </div>
+          <div class="flex gap-2 no-print">
+            <input id="history-search" class="compact-input w-48" placeholder="Search by client or number" />
+            <select id="history-filter" class="compact-input w-36">
+              <option value="all">All Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Paid">Paid</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+            <button id="btn-share-bulk" class="action-btn success-btn text-xs">
+              <i class="fas fa-share-alt mr-1"></i> Share Selected
+            </button>
+          </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-xs text-slate-600">
+              <tr>
+                <th class="p-2 text-center w-10"><input id="history-check-all" type="checkbox" /></th>
+                <th class="p-2 text-left w-12">#</th>
+                <th class="p-2 text-left">Invoice #</th>
+                <th class="p-2 text-left">Client</th>
+                <th class="p-2 text-left">Date</th>
+                <th class="p-2 text-right">Total</th>
+                <th class="p-2 text-center">Status</th>
+                <th class="p-2 text-center no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body"></tbody>
+          </table>
+        </div>
+        
+        <div class="mt-4 no-print" id="bulk-toolbar" style="display: none;">
+          <div class="flex flex-wrap gap-2 items-center">
+            <button id="bulk-delete" class="action-btn danger-btn text-xs">
+              <i class="fas fa-trash mr-1"></i> Delete Selected
+            </button>
+            <select id="bulk-status" class="compact-input text-xs w-32">
+              <option value="">Bulk Status</option>
+              <option value="Paid">Mark Paid</option>
+              <option value="Pending">Mark Pending</option>
+              <option value="Overdue">Mark Overdue</option>
+            </select>
+            <button id="bulk-pdf" class="action-btn secondary-btn text-xs">
+              <i class="fas fa-file-pdf mr-1"></i> Download PDFs
+            </button>
+            <button id="bulk-print" class="action-btn secondary-btn text-xs">
+              <i class="fas fa-print mr-1"></i> Print Selected
+            </button>
+            <button id="bulk-email" class="action-btn secondary-btn text-xs">
+              <i class="fas fa-envelope mr-1"></i> Email Selected
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+  </main>
+</div>
+
+<!-- COMPANY MANAGER MODAL -->
+<div id="company-modal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50">
+  <div class="bg-white rounded-lg p-5 card modal-center fade-in">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-semibold text-lg">
+        <i class="fas fa-building mr-2"></i>Manage Companies
+      </h3>
+      <button id="company-close" class="action-btn secondary-btn">
+        <i class="fas fa-times mr-1"></i> Close
+      </button>
+    </div>
+    
+    <div class="space-y-3">
+      <div class="flex gap-2">
+        <select id="company-select" class="compact-input flex-1">
+          <option value="">-- Select Company --</option>
+        </select>
+        <button id="company-new" class="action-btn secondary-btn">
+          <i class="fas fa-plus mr-1"></i> New Company
+        </button>
+      </div>
+      
+      <div class="space-y-2">
+        <input id="company-name" class="compact-input" placeholder="Company Name" />
+        <textarea id="company-address" rows="2" class="compact-input" placeholder="Address"></textarea>
+        <input id="company-contact" class="compact-input" placeholder="Phone / Email" />
+        <input id="company-gstin" class="compact-input" placeholder="GSTIN (optional)" />
+        <textarea id="company-bank" rows="2" class="compact-input" placeholder="Bank Details"></textarea>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <label for="company-logo-file" class="action-btn secondary-btn cursor-pointer">
+          <i class="fas fa-upload mr-1"></i> Upload Logo
+        </label>
+        <input id="company-logo-file" type="file" accept="image/*" class="hidden" />
+        <div id="company-logo-hint" class="text-xs text-slate-500">No logo uploaded</div>
+      </div>
+      
+      <div class="flex gap-2 pt-2">
+        <button id="company-save" class="action-btn primary-btn flex-1">
+          <i class="fas fa-save mr-1"></i> Save Company
+        </button>
+        <button id="company-delete" class="action-btn danger-btn">
+          <i class="fas fa-trash mr-1"></i> Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div id="share-modal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50">
+  <div class="bg-white rounded-lg p-5 card modal-center fade-in max-w-md">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-semibold text-lg">
+        <i class="fas fa-share-alt mr-2"></i>Share Invoice
+      </h3>
+      <button id="share-close" class="action-btn secondary-btn">
+        <i class="fas fa-times mr-1"></i> Close
+      </button>
+    </div>
+    
+    <div class="space-y-4">
+      <div>
+        <label class="compact-label">Share Method</label>
+        <select id="share-method" class="compact-input">
+          <option value="email">Email</option>
+          <option value="link">Shareable Link</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="download">Download & Share</option>
+        </select>
+      </div>
+      
+      <div id="share-email-section">
+        <label class="compact-label">Recipient Email</label>
+        <input id="share-email" type="email" class="compact-input" placeholder="client@example.com" />
+        <p class="text-xs text-slate-500 mt-1">Will open your email client with the invoice attached</p>
+      </div>
+      
+      <div id="share-link-section" class="hidden">
+        <label class="compact-label">Shareable Link</label>
+        <div class="flex gap-2">
+          <input id="share-link" type="text" class="compact-input flex-1" readonly />
+          <button id="copy-link" class="action-btn secondary-btn">
+            <i class="fas fa-copy mr-1"></i> Copy
+          </button>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Copy this link to share the invoice</p>
+      </div>
+      
+      <div id="share-whatsapp-section" class="hidden">
+        <label class="compact-label">WhatsApp Message</label>
+        <textarea id="share-whatsapp-message" rows="3" class="compact-input" placeholder="Message..."></textarea>
+        <p class="text-xs text-slate-500 mt-1">Will open WhatsApp with a pre-filled message</p>
+      </div>
+      
+      <div class="pt-2">
+        <button id="share-execute" class="action-btn primary-btn w-full">
+          <i class="fas fa-paper-plane mr-2"></i> Share Now
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TERMS & CONDITIONS EDITOR MODAL -->
+<div id="terms-modal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50">
+  <div class="bg-white rounded-lg p-5 card modal-center fade-in max-w-2xl">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-semibold text-lg">
+        <i class="fas fa-file-contract mr-2"></i>Edit Terms & Conditions
+      </h3>
+      <button id="terms-close" class="action-btn secondary-btn">
+        <i class="fas fa-times mr-1"></i> Close
+      </button>
+    </div>
+    
+    <div class="space-y-3">
+      <p class="text-xs text-slate-500">Edit the terms and conditions that appear on your invoices. These will be saved and applied to all future invoices.</p>
+      
+      <div id="terms-editor" class="space-y-2 max-h-96 overflow-y-auto p-2">
+        <!-- Dynamic terms items will be added here -->
+      </div>
+      
+      <div class="flex gap-2">
+        <button id="add-term" class="action-btn secondary-btn">
+          <i class="fas fa-plus mr-1"></i> Add Term
+        </button>
+        <button id="reset-terms" class="action-btn secondary-btn">
+          <i class="fas fa-undo mr-1"></i> Reset to Default
+        </button>
+      </div>
+      
+      <div class="pt-4 border-t">
+        <button id="save-terms" class="action-btn primary-btn w-full">
+          <i class="fas fa-save mr-2"></i> Save Terms
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INVOICE VIEW MODAL -->
+<div id="invoice-modal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50">
+  <div class="bg-white rounded-lg modal-center shadow-xl overflow-auto fade-in" style="max-height: 90vh;">
+    <div class="flex justify-between items-center p-4 border-b">
+      <h3 class="text-lg font-semibold">
+        <i class="fas fa-file-invoice mr-2"></i>Invoice Preview
+      </h3>
+      <div class="flex flex-wrap gap-2">
+        <button id="modal-download" class="action-btn primary-btn text-xs" style="background: #2563eb;">
+          <i class="fas fa-file-pdf mr-1"></i> PDF
+        </button>
+        <button id="modal-print" class="action-btn primary-btn text-xs" style="background: #059669;">
+          <i class="fas fa-print mr-1"></i> Print
+        </button>
+        <button id="modal-email" class="action-btn secondary-btn text-xs">
+          <i class="fas fa-envelope mr-1"></i> Email
+        </button>
+        <button id="modal-share" class="action-btn success-btn text-xs">
+          <i class="fas fa-share-alt mr-1"></i> Share
+        </button>
+        <button id="modal-edit" class="action-btn secondary-btn text-xs" style="background: #fef3c7; color: #92400e;">
+          <i class="fas fa-edit mr-1"></i> Edit
+        </button>
+        <button id="modal-delete" class="action-btn danger-btn text-xs">
+          <i class="fas fa-trash mr-1"></i> Delete
+        </button>
+        <button id="modal-close" class="action-btn secondary-btn text-xs">
+          <i class="fas fa-times mr-1"></i> Close
+        </button>
+      </div>
+    </div>
+    <div id="modal-body" class="p-4"></div>
+  </div>
+</div>
+
+<script>
+/* ============================
+   SOCIAL CULTS INVOICE PRO
+   Complete Solution with All Features
+   ============================ */
+
+// Storage Keys
+const COMPANIES_KEY = 'sc_companies_pro_v3';
+const SELECTED_COMPANY_KEY = 'sc_selected_company_pro';
+const ADMIN_SIG_KEY = 'sc_admin_sig_pro';
+const INVOICES_KEY = 'sc_invoices_pro';
+const INVOICE_SERIAL_KEY = 'sc_invoice_serial_pro';
+const TERMS_KEY = 'sc_terms_pro';
+
+// DOM Helper
+const $ = id => document.getElementById(id);
+
+// Service List
+const SERVICE_LIST = [
+  "Social Media Management", "Social Media Ads", "Content Creation", "Graphic Designing",
+  "Website Development", "Website Re-Design", "Website Maintenance", "E-Commerce Development",
+  "SEO / Local SEO", "Google Ads (SEM)", "Meta Ads", "ORM (Online Reputation Management)",
+  "Influencer Marketing", "Brand Strategy", "UI/UX Design", "Video Editing", "Motion Graphics",
+  "Paid Campaign Management", "Content Calendar", "Reels / Short Video Editing", "Custom Service"
+];
+
+// Default Terms & Conditions
+const DEFAULT_TERMS = [
+  "Payment is due within 7 days from the invoice date",
+  "Late payments may attract interest charges of 1.5% per month",
+  "All services are provided as per the agreed scope of work",
+  "Any discrepancies must be reported within 7 days of receipt",
+  "The invoice is payable in Indian Rupees unless otherwise specified",
+  "All taxes are as per applicable GST regulations"
+];
+
+/* ========== UTILITY FUNCTIONS ========== */
+function loadJSON(key, def = null) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : def;
+  } catch {
+    return def;
+  }
+}
+
+function saveJSON(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+function money(sym, n) {
+  n = Number(n || 0);
+  return sym + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function statusPill(status) {
+  if (status === 'Paid') return `<span class="pill bg-emerald-100 text-emerald-800">${status}</span>`;
+  if (status === 'Overdue') return `<span class="pill bg-red-100 text-red-700">${status}</span>`;
+  return `<span class="pill bg-yellow-100 text-yellow-800">${status}</span>`;
+}
+
+/* ========== TERMS & CONDITIONS MANAGEMENT ========== */
+function loadTerms() {
+  const savedTerms = loadJSON(TERMS_KEY);
+  return savedTerms && savedTerms.length > 0 ? savedTerms : [...DEFAULT_TERMS];
+}
+
+function saveTerms(terms) {
+  saveJSON(TERMS_KEY, terms);
+}
+
+function renderTerms() {
+  const terms = loadTerms();
+  const screenList = $('terms-list');
+  const printList = $('print-terms-list');
+  
+  // Clear existing lists
+  screenList.innerHTML = '';
+  printList.innerHTML = '';
+  
+  // Add terms to both lists
+  terms.forEach(term => {
+    const screenLi = document.createElement('li');
+    screenLi.textContent = term;
+    screenLi.className = 'mb-1';
+    screenList.appendChild(screenLi);
+    
+    const printLi = document.createElement('li');
+    printLi.textContent = term;
+    printLi.className = 'mb-1';
+    printList.appendChild(printLi);
+  });
+}
+
+function openTermsEditor() {
+  const terms = loadTerms();
+  const editor = $('terms-editor');
+  
+  editor.innerHTML = '';
+  
+  terms.forEach((term, index) => {
+    const div = document.createElement('div');
+    div.className = 'terms-item';
+    div.innerHTML = `
+      <span class="text-xs text-slate-500">${index + 1}.</span>
+      <input type="text" class="terms-input" value="${term}" data-index="${index}" />
+      <button class="icon-btn danger-btn icon-btn-sm remove-term" data-index="${index}">
+        <i class="fas fa-trash"></i>
+      </button>
+    `;
+    editor.appendChild(div);
+  });
+  
+  // Add empty row for new term
+  const addDiv = document.createElement('div');
+  addDiv.className = 'terms-item';
+  addDiv.innerHTML = `
+    <span class="text-xs text-slate-500">${terms.length + 1}.</span>
+    <input type="text" class="terms-input" placeholder="Add new term..." id="new-term-input" />
+    <button class="icon-btn success-btn icon-btn-sm" id="add-term-btn">
+      <i class="fas fa-plus"></i>
+    </button>
+  `;
+  editor.appendChild(addDiv);
+  
+  // Add event listeners
+  document.querySelectorAll('.remove-term').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const index = parseInt(e.target.closest('.remove-term').dataset.index);
+      removeTerm(index);
+    });
+  });
+  
+  $('add-term-btn').addEventListener('click', addNewTerm);
+  
+  // Show modal
+  $('terms-modal').classList.remove('hidden');
+  $('terms-modal').classList.add('flex');
+  
+  // Focus on first input
+  setTimeout(() => {
+    const firstInput = editor.querySelector('.terms-input');
+    if (firstInput) firstInput.focus();
+  }, 100);
+}
+
+function removeTerm(index) {
+  let terms = loadTerms();
+  if (terms.length <= 1) {
+    alert('At least one term is required');
+    return;
+  }
+  
+  terms.splice(index, 1);
+  saveTerms(terms);
+  openTermsEditor(); // Refresh editor
+}
+
+function addNewTerm() {
+  const input = $('new-term-input');
+  const term = input.value.trim();
+  
+  if (!term) {
+    alert('Please enter a term');
+    input.focus();
+    return;
+  }
+  
+  let terms = loadTerms();
+  terms.push(term);
+  saveTerms(terms);
+  openTermsEditor(); // Refresh editor
+}
+
+function resetTermsToDefault() {
+  if (!confirm('Reset to default terms? This will replace all your custom terms.')) return;
+  
+  saveTerms([...DEFAULT_TERMS]);
+  renderTerms();
+  openTermsEditor(); // Refresh editor
+}
+
+function saveEditedTerms() {
+  const inputs = document.querySelectorAll('#terms-editor .terms-input');
+  const terms = [];
+  
+  inputs.forEach(input => {
+    const term = input.value.trim();
+    if (term && !input.id) { // Skip the "new term" input
+      terms.push(term);
+    }
+  });
+  
+  if (terms.length === 0) {
+    alert('At least one term is required');
+    return;
+  }
+  
+  saveTerms(terms);
+  renderTerms();
+  closeTermsModal();
+  alert('Terms & Conditions saved successfully!');
+}
+
+function closeTermsModal() {
+  $('terms-modal').classList.add('hidden');
+  $('terms-modal').classList.remove('flex');
+}
+
+// Terms modal event listeners
+$('edit-terms-btn').addEventListener('click', openTermsEditor);
+$('terms-close').addEventListener('click', closeTermsModal);
+$('save-terms').addEventListener('click', saveEditedTerms);
+$('reset-terms').addEventListener('click', resetTermsToDefault);
+$('add-term').addEventListener('click', () => {
+  document.getElementById('new-term-input')?.focus();
+});
+
+/* ========== COMPANY MANAGEMENT ========== */
+function getCompanies() {
+  return loadJSON(COMPANIES_KEY, []) || [];
+}
+
+function saveCompanies(list) {
+  saveJSON(COMPANIES_KEY, list);
+}
+
+function populateCompanies() {
+  const list = getCompanies();
+  const headerSel = $('header-company-select');
+  const modalSel = $('company-select');
+  
+  [headerSel, modalSel].forEach(sel => {
+    sel.innerHTML = '<option value="">-- Select Company --</option>';
+    list.forEach(c => {
+      const option = document.createElement('option');
+      option.value = c.id;
+      option.textContent = c.name || '(Untitled)';
+      sel.appendChild(option);
+    });
+  });
+  
+  const selected = localStorage.getItem(SELECTED_COMPANY_KEY) || '';
+  if (selected) {
+    headerSel.value = selected;
+    applySelectedCompany();
+  }
+}
+
+function applySelectedCompany() {
+  const selected = localStorage.getItem(SELECTED_COMPANY_KEY) || '';
+  const company = getCompanies().find(c => c.id === selected);
+  
+  if (company) {
+    // Update logos
+    if (company.logo) {
+      $('main-logo').src = company.logo;
+      $('preview-logo').src = company.logo;
+    }
+    
+    // Update preview company info
+    const compText = `${company.name || ''}\n${company.address || ''}\n${company.contact || ''}${company.gstin ? '\nGSTIN: ' + company.gstin : ''}`;
+    $('preview-company').textContent = compText;
+    
+    // Update bank preview
+    $('preview-bank').textContent = company.bank || '';
+  } else {
+    // Reset to default
+    $('preview-logo').src = '';
+    $('preview-company').textContent = '';
+    $('preview-bank').textContent = '';
+  }
+}
+
+/* Company Modal Functions */
+$('btn-manage-company').addEventListener('click', () => {
+  populateCompanies();
+  $('company-modal').classList.remove('hidden');
+  $('company-modal').classList.add('flex');
+  
+  // Load selected company if exists
+  const selectedId = localStorage.getItem(SELECTED_COMPANY_KEY) || '';
+  if (selectedId) {
+    $('company-select').value = selectedId;
+    loadCompanyToModal(selectedId);
+  }
+});
+
+$('company-close').addEventListener('click', () => {
+  $('company-modal').classList.add('hidden');
+  $('company-modal').classList.remove('flex');
+});
+
+function clearCompanyModal() {
+  $('company-select').value = '';
+  $('company-name').value = '';
+  $('company-address').value = '';
+  $('company-contact').value = '';
+  $('company-gstin').value = '';
+  $('company-bank').value = '';
+  $('company-logo-file').value = '';
+  $('company-logo-file').dataset.dataurl = '';
+  $('company-logo-hint').textContent = 'No logo uploaded';
+}
+
+$('company-new').addEventListener('click', () => {
+  clearCompanyModal();
+  $('company-name').focus();
+});
+
+$('company-select').addEventListener('change', (e) => {
+  const id = e.target.value;
+  if (!id) {
+    clearCompanyModal();
+    return;
+  }
+  
+  loadCompanyToModal(id);
+});
+
+function loadCompanyToModal(id) {
+  const company = getCompanies().find(c => c.id === id);
+  if (!company) return;
+  
+  $('company-name').value = company.name || '';
+  $('company-address').value = company.address || '';
+  $('company-contact').value = company.contact || '';
+  $('company-gstin').value = company.gstin || '';
+  $('company-bank').value = company.bank || '';
+  $('company-logo-file').dataset.dataurl = company.logo || '';
+  $('company-logo-hint').textContent = company.logo ? 'Logo uploaded' : 'No logo uploaded';
+}
+
+$('company-logo-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  if (!file.type.startsWith('image/')) {
+    alert('Please upload an image file (PNG, JPG, WebP)');
+    return;
+  }
+  
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    $('company-logo-file').dataset.dataurl = ev.target.result;
+    $('company-logo-hint').textContent = 'Logo ready to save';
+    // Preview logo immediately
+    $('main-logo').src = ev.target.result;
+    $('preview-logo').src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+$('company-save').addEventListener('click', () => {
+  const name = $('company-name').value.trim();
+  if (!name) {
+    alert('Company name is required');
+    $('company-name').focus();
+    return;
+  }
+  
+  const list = getCompanies();
+  const selectedId = $('company-select').value;
+  const logo = $('company-logo-file').dataset.dataurl || null;
+  
+  const companyData = {
+    name,
+    address: $('company-address').value.trim(),
+    contact: $('company-contact').value.trim(),
+    gstin: $('company-gstin').value.trim(),
+    bank: $('company-bank').value.trim(),
+    logo,
+    updatedAt: new Date().toISOString()
+  };
+  
+  if (selectedId) {
+    // Update existing company
+    const index = list.findIndex(c => c.id === selectedId);
+    if (index >= 0) {
+      // Preserve the ID and creation date
+      companyData.id = list[index].id;
+      companyData.createdAt = list[index].createdAt || new Date().toISOString();
+      list[index] = companyData;
+      alert('Company updated successfully!');
+    }
+  } else {
+    // Create new company
+    companyData.id = 'cmp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    companyData.createdAt = new Date().toISOString();
+    list.push(companyData);
+    $('company-select').value = companyData.id;
+    alert('New company created successfully!');
+  }
+  
+  saveCompanies(list);
+  
+  // Auto-select the saved company
+  localStorage.setItem(SELECTED_COMPANY_KEY, $('company-select').value);
+  
+  populateCompanies();
+  applySelectedCompany();
+  loadCompanyToModal($('company-select').value);
+  
+  // Don't close modal - allow further editing if needed
+});
+
+$('company-delete').addEventListener('click', () => {
+  const selectedId = $('company-select').value;
+  if (!selectedId) {
+    alert('Please select a company to delete');
+    return;
+  }
+  
+  if (!confirm('Are you sure you want to delete this company?\n\nThis will remove the company from the dropdown but will not affect existing invoices.')) return;
+  
+  let list = getCompanies();
+  list = list.filter(c => c.id !== selectedId);
+  saveCompanies(list);
+  
+  // Clear selection if deleted company was selected
+  const currentSelected = localStorage.getItem(SELECTED_COMPANY_KEY);
+  if (currentSelected === selectedId) {
+    localStorage.removeItem(SELECTED_COMPANY_KEY);
+  }
+  
+  populateCompanies();
+  applySelectedCompany();
+  clearCompanyModal();
+  alert('Company deleted successfully');
+});
+
+$('header-company-select').addEventListener('change', (e) => {
+  const id = e.target.value;
+  if (!id) {
+    localStorage.removeItem(SELECTED_COMPANY_KEY);
+  } else {
+    localStorage.setItem(SELECTED_COMPANY_KEY, id);
+  }
+  applySelectedCompany();
+  calculateAndRender();
+});
+
+/* ========== INVOICE SERIAL NUMBERING ========== */
+function getNextInvoiceNumber() {
+  let serial = parseInt(localStorage.getItem(INVOICE_SERIAL_KEY) || '0', 10);
+  serial++;
+  localStorage.setItem(INVOICE_SERIAL_KEY, serial.toString());
+  
+  const year = new Date().getFullYear();
+  return `INV-${year}-${String(serial).padStart(5, '0')}`;
+}
+
+function getCurrentInvoiceNumber() {
+  let serial = parseInt(localStorage.getItem(INVOICE_SERIAL_KEY) || '0', 10);
+  const year = new Date().getFullYear();
+  return `INV-${year}-${String(serial + 1).padStart(5, '0')}`;
+}
+
+/* ========== SIGNATURE MANAGEMENT ========== */
+function loadSignaturePreview() {
+  const sigData = localStorage.getItem(ADMIN_SIG_KEY);
+  const preview = $('admin-sig-preview');
+  const sigBlock = $('sig-image');
+  const printSig = $('print-sig-image');
+  
+  if (sigData) {
+    preview.innerHTML = `<img src="${sigData}" class="h-full object-contain" alt="Signature" />`;
+    if (sigBlock) {
+      sigBlock.innerHTML = `<img src="${sigData}" class="max-h-20 object-contain" alt="Signature" />`;
+    }
+    if (printSig) {
+      printSig.innerHTML = `<img src="${sigData}" class="max-h-16 object-contain" alt="Signature" />`;
+    }
+  } else {
+    preview.innerHTML = 'No signature uploaded';
+    preview.classList.add('text-slate-400');
+    if (sigBlock) {
+      sigBlock.innerHTML = 'No signature uploaded';
+      sigBlock.classList.add('text-slate-400');
+    }
+    if (printSig) {
+      printSig.innerHTML = 'No signature uploaded';
+      printSig.classList.add('text-slate-400');
+    }
+  }
+}
+
+// Signature drag & drop
+const sigDropzone = $('sig-dropzone');
+const adminSigFile = $('admin-sig-file');
+
+sigDropzone.addEventListener('click', () => adminSigFile.click());
+sigDropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  sigDropzone.style.borderColor = '#94a3b8';
+  sigDropzone.style.background = '#f1f5f9';
+});
+sigDropzone.addEventListener('dragleave', (e) => {
+  e.preventDefault();
+  sigDropzone.style.borderColor = '#cbd5e1';
+  sigDropzone.style.background = '#f8fafc';
+});
+sigDropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  sigDropzone.style.borderColor = '#cbd5e1';
+  sigDropzone.style.background = '#f8fafc';
+  const file = e.dataTransfer.files[0];
+  if (file) handleSignatureFile(file);
+});
+
+adminSigFile.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) handleSignatureFile(file);
+});
+
+function handleSignatureFile(file) {
+  if (!file.type.startsWith('image/')) {
+    alert('Please upload an image file (PNG, JPG, WebP)');
+    return;
+  }
+  
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    localStorage.setItem(ADMIN_SIG_KEY, ev.target.result);
+    loadSignaturePreview();
+    alert('Signature uploaded successfully!');
+  };
+  reader.readAsDataURL(file);
+}
+
+$('remove-admin-sig').addEventListener('click', () => {
+  if (!confirm('Remove admin signature?')) return;
+  localStorage.removeItem(ADMIN_SIG_KEY);
+  loadSignaturePreview();
+});
+
+/* ========== INVOICE ITEMS MANAGEMENT ========== */
+function addItemRow(data = {}) {
+  const id = 'row_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+  const tr = document.createElement('tr');
+  tr.id = id;
+  
+  tr.innerHTML = `
+    <td class="p-2 text-xs sno">0</td>
+    <td class="p-2"><input class="w-full compact-input desc" placeholder="Enter item description" value="${data.desc || ''}" /></td>
+    <td class="p-2">
+      <select class="w-full compact-input service">
+        <option value="">Select Service Type</option>
+        ${SERVICE_LIST.map(s => `<option value="${s}" ${data.service === s ? 'selected' : ''}>${s}</option>`).join('')}
+      </select>
+    </td>
+    <td class="p-2 text-right"><input type="number" min="0" step="1" class="w-20 compact-input qty text-right" value="${data.qty || 1}" /></td>
+    <td class="p-2 text-right"><input type="number" min="0" step="0.01" class="w-28 compact-input price text-right" value="${data.price || 0}" /></td>
+    <td class="p-2 text-right line-total font-medium text-xs">₹0.00</td>
+    <td class="p-2 text-center no-print">
+      <button class="icon-btn danger-btn icon-btn-sm" onclick="removeItemRow('${id}')" title="Remove item">
+        <i class="fas fa-times"></i>
+      </button>
+    </td>
+  `;
+  
+  $('items-body').appendChild(tr);
+  
+  // Add event listeners
+  ['input', 'change'].forEach(ev => {
+    tr.querySelector('.qty').addEventListener(ev, calculateAndRender);
+    tr.querySelector('.price').addEventListener(ev, calculateAndRender);
+    tr.querySelector('.desc').addEventListener(ev, calculateAndRender);
+    tr.querySelector('.service').addEventListener(ev, calculateAndRender);
+  });
+  
+  updateItemSerials();
+  calculateAndRender();
+  
+  // Focus on description field
+  setTimeout(() => tr.querySelector('.desc').focus(), 10);
+}
+
+function removeItemRow(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+  updateItemSerials();
+  calculateAndRender();
+}
+
+window.removeItemRow = removeItemRow;
+
+function updateItemSerials() {
+  document.querySelectorAll('#items-body tr').forEach((tr, index) => {
+    const snoCell = tr.querySelector('.sno');
+    if (snoCell) snoCell.textContent = index + 1;
+  });
+}
+
+$('add-item').addEventListener('click', () => addItemRow());
+
+$('clear-items').addEventListener('click', () => {
+  if ($('items-body').children.length === 0) {
+    alert('No items to clear');
+    return;
+  }
+  
+  if (!confirm('Clear all items?')) return;
+  $('items-body').innerHTML = '';
+  calculateAndRender();
+});
+
+/* ========== INVOICE DATA GATHERING ========== */
+let currentInvoiceId = null;
+
+function gatherInvoiceForm() {
+  const selectedCompanyId = localStorage.getItem(SELECTED_COMPANY_KEY);
+  const companies = getCompanies();
+  const company = companies.find(c => c.id === selectedCompanyId) || {};
+  
+  const items = [];
+  document.querySelectorAll('#items-body tr').forEach(tr => {
+    const desc = tr.querySelector('.desc').value;
+    const service = tr.querySelector('.service').value;
+    const qty = Number(tr.querySelector('.qty').value || 0);
+    const price = Number(tr.querySelector('.price').value || 0);
+    const line = qty * price;
+    
+    if (desc || service) {
+      items.push({ desc, service, qty, price, line });
+    }
+  });
+  
+  const adminSignature = localStorage.getItem(ADMIN_SIG_KEY) || null;
+  const terms = loadTerms();
+  
+  return {
+    id: currentInvoiceId || ('inv_' + Date.now()),
+    number: $('invoice-number').value || '',
+    date: $('invoice-date').value || new Date().toISOString().slice(0, 10),
+    status: $('invoice-status').value || 'Pending',
+    currency: $('currency').value || '₹',
+    taxRate: Number($('tax-slab').value || 0),
+    taxMode: $('tax-mode').value || 'cgst',
+    discount: Number($('discount').value || 0),
+    clientName: $('client-name').value.trim(),
+    clientPhone: $('client-phone').value.trim(),
+    clientEmail: $('client-email').value.trim(),
+    clientAddress: $('client-address').value.trim(),
+    description: $('invoice-description').value.trim(),
+    company: {
+      name: company.name || '',
+      address: company.address || '',
+      contact: company.contact || '',
+      gstin: company.gstin || '',
+      bank: company.bank || ''
+    },
+    items,
+    adminSignature,
+    terms,
+    logo: company.logo || null,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+/* ========== CALCULATIONS & RENDERING ========== */
+function computeTotals(invoice) {
+  const subtotal = (invoice.items || []).reduce((sum, item) => sum + (item.line || 0), 0);
+  const taxAmount = subtotal * (invoice.taxRate || 0);
+  const grandTotal = subtotal + taxAmount - (invoice.discount || 0);
+  
+  return { subtotal, taxAmount, grandTotal };
+}
+
+function calculateAndRender() {
+  const inv = gatherInvoiceForm();
+  const totals = computeTotals(inv);
+  const sym = inv.currency || '₹';
+  
+  // Update line totals in items table
+  document.querySelectorAll('#items-body tr').forEach((tr, idx) => {
+    const line = inv.items[idx]?.line || 0;
+    tr.querySelector('.line-total').textContent = money(sym, line);
+  });
+  
+  // Update preview header
+  const company = inv.company;
+  $('preview-company').textContent = `${company.name || ''}\n${company.address || ''}\n${company.contact || ''}${company.gstin ? '\nGSTIN: ' + company.gstin : ''}`;
+  
+  $('preview-number').textContent = inv.number;
+  $('preview-date').textContent = inv.date;
+  $('preview-status').innerHTML = statusPill(inv.status);
+  
+  // Update client info
+  const clientLines = [];
+  if (inv.clientName) clientLines.push(inv.clientName);
+  if (inv.clientPhone) clientLines.push(`Phone: ${inv.clientPhone}`);
+  if (inv.clientEmail) clientLines.push(`Email: ${inv.clientEmail}`);
+  if (inv.clientAddress) clientLines.push(inv.clientAddress);
+  $('preview-client').textContent = clientLines.join('\n');
+  
+  // Update description
+  $('screen-description').textContent = inv.description || 'No description provided';
+  $('print-description-text').textContent = inv.description || '';
+  
+  // Update items in preview
+  const previewLines = $('preview-lines');
+  previewLines.innerHTML = '';
+  
+  inv.items.forEach((item, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="p-2 text-xs">${idx + 1}</td>
+      <td class="p-2 text-xs">${item.desc || item.service || ''}</td>
+      <td class="p-2 text-right text-xs">${item.qty}</td>
+      <td class="p-2 text-right text-xs">${money(sym, item.price)}</td>
+      <td class="p-2 text-right text-xs">${money(sym, item.line)}</td>
+    `;
+    previewLines.appendChild(tr);
+  });
+  
+  // Update tax labels and amounts
+  const ratePct = (inv.taxRate * 100).toFixed(0);
+  if (inv.taxRate === 0) {
+    $('preview-tax-label').textContent = 'Tax';
+    $('preview-tax').textContent = money(sym, 0);
+    $('side-tax-label').textContent = 'Tax';
+  } else if (inv.taxMode === 'cgst') {
+    const half = totals.taxAmount / 2;
+    $('preview-tax-label').textContent = `CGST ${ratePct/2}% + SGST ${ratePct/2}%`;
+    $('preview-tax').textContent = `${money(sym, half)} + ${money(sym, half)}`;
+    $('side-tax-label').textContent = `GST ${ratePct}% (CGST+SGST)`;
+  } else {
+    $('preview-tax-label').textContent = `IGST ${ratePct}%`;
+    $('preview-tax').textContent = money(sym, totals.taxAmount);
+    $('side-tax-label').textContent = `GST ${ratePct}% (IGST)`;
+  }
+  
+  // Update totals
+  $('preview-subtotal').textContent = money(sym, totals.subtotal);
+  $('preview-discount').textContent = money(sym, inv.discount || 0);
+  $('preview-total').textContent = money(sym, totals.grandTotal);
+  
+  $('side-subtotal').textContent = money(sym, totals.subtotal);
+  $('side-tax').textContent = money(sym, totals.taxAmount);
+  $('side-discount').textContent = money(sym, inv.discount || 0);
+  $('side-total').textContent = money(sym, totals.grandTotal);
+  
+  // Update bank details
+  $('preview-bank').textContent = company.bank || '';
+  
+  // Update logo
+  if (inv.logo) {
+    $('preview-logo').src = inv.logo;
+  } else {
+    $('preview-logo').src = '';
+  }
+  
+  // Update signature
+  const sigData = inv.adminSignature;
+  if (sigData) {
+    $('sig-image').innerHTML = `<img src="${sigData}" class="max-h-20 object-contain" alt="Signature" />`;
+    $('sig-image').classList.remove('text-slate-400');
+    $('print-sig-image').innerHTML = `<img src="${sigData}" class="max-h-16 object-contain" alt="Signature" />`;
+    $('print-sig-image').classList.remove('text-slate-400');
+  } else {
+    $('sig-image').innerHTML = 'No signature uploaded';
+    $('sig-image').classList.add('text-slate-400');
+    $('print-sig-image').innerHTML = 'No signature uploaded';
+    $('print-sig-image').classList.add('text-slate-400');
+  }
+  
+  // Update terms (already rendered by renderTerms)
+}
+
+/* ========== INVOICE SAVING ========== */
+function saveInvoiceToStorage() {
+  // Validate required fields
+  if (!$('client-name').value.trim()) {
+    alert('Please enter client name');
+    $('client-name').focus();
+    return;
+  }
+  
+  if ($('items-body').children.length === 0) {
+    alert('Please add at least one item to the invoice');
+    $('add-item').focus();
+    return;
+  }
+  
+  const inv = gatherInvoiceForm();
+  const totals = computeTotals(inv);
+  
+  // If new invoice, generate number
+  if (!currentInvoiceId) {
+    inv.number = getNextInvoiceNumber();
+    $('invoice-number').value = inv.number;
+  }
+  
+  // Add calculated totals
+  inv.subtotal = totals.subtotal;
+  inv.taxAmount = totals.taxAmount;
+  inv.grandTotal = totals.grandTotal;
+  
+  // Save to storage
+  const invoices = loadJSON(INVOICES_KEY, []) || [];
+  const existingIndex = invoices.findIndex(i => i.id === inv.id);
+  
+  if (existingIndex >= 0) {
+    // Update existing
+    invoices[existingIndex] = inv;
+    $('btn-save').textContent = 'Invoice Updated!';
+    setTimeout(() => {
+      $('btn-save').textContent = 'Update Invoice';
+    }, 2000);
+  } else {
+    // Add new
+    invoices.push(inv);
+    $('btn-save').textContent = 'Invoice Saved!';
+    setTimeout(() => {
+      $('btn-save').textContent = 'Save Invoice';
+    }, 2000);
+  }
+  
+  saveJSON(INVOICES_KEY, invoices);
+  
+  // Update UI
+  renderHistory();
+  renderSavedList();
+  
+  if (!currentInvoiceId) {
+    // Don't clear form after saving, just show success
+    calculateAndRender();
+  }
+  
+  // Reset current invoice ID
+  currentInvoiceId = null;
+}
+
+$('btn-save').addEventListener('click', () => {
+  calculateAndRender();
+  saveInvoiceToStorage();
+});
+
+/* ========== PREPARE NEW INVOICE ========== */
+function prepareNewInvoice() {
+  currentInvoiceId = null;
+  
+  // Clear client fields
+  $('client-name').value = '';
+  $('client-phone').value = '';
+  $('client-email').value = '';
+  $('client-address').value = '';
+  $('invoice-description').value = '';
+  
+  // Set default values
+  $('invoice-number').value = getCurrentInvoiceNumber();
+  $('invoice-date').valueAsDate = new Date();
+  $('invoice-status').value = 'Pending';
+  $('currency').value = '₹';
+  $('tax-slab').value = 0.18;
+  $('tax-mode').value = 'cgst';
+  $('discount').value = 0;
+  
+  // Clear items - NO DEFAULT ITEM ADDED
+  $('items-body').innerHTML = '';
+  
+  // Update button text
+  $('btn-save').textContent = 'Save Invoice';
+  
+  calculateAndRender();
+  showTab('create');
+  
+  // Focus on client name field
+  setTimeout(() => $('client-name').focus(), 100);
+}
+
+// When "Create Invoice" button is clicked in header
+$('btn-create-invoice').addEventListener('click', () => {
+  prepareNewInvoice();
+  showTab('create');
+});
+
+/* ========== SHARE FUNCTIONALITY ========== */
+function openShareModal(invoiceId = null) {
+  $('share-modal').classList.remove('hidden');
+  $('share-modal').classList.add('flex');
+  
+  if (invoiceId) {
+    $('share-modal').dataset.invoiceId = invoiceId;
+  }
+  
+  // Set default share method
+  $('share-method').value = 'email';
+  updateShareMethod();
+}
+
+function closeShareModal() {
+  $('share-modal').classList.add('hidden');
+  $('share-modal').classList.remove('flex');
+}
+
+function updateShareMethod() {
+  const method = $('share-method').value;
+  
+  // Hide all sections first
+  $('share-email-section').classList.add('hidden');
+  $('share-link-section').classList.add('hidden');
+  $('share-whatsapp-section').classList.add('hidden');
+  
+  // Show selected section
+  if (method === 'email') {
+    $('share-email-section').classList.remove('hidden');
+  } else if (method === 'link') {
+    $('share-link-section').classList.remove('hidden');
+    generateShareLink();
+  } else if (method === 'whatsapp') {
+    $('share-whatsapp-section').classList.remove('hidden');
+  }
+}
+
+function generateShareLink() {
+  const invoiceId = $('share-modal').dataset.invoiceId;
+  if (!invoiceId) {
+    $('share-link').value = 'Save invoice first to generate shareable link';
+    return;
+  }
+  
+  // Create a shareable link (for demo, we'll use a data URL approach)
+  const invoices = loadJSON(INVOICES_KEY, []) || [];
+  const inv = invoices.find(i => i.id === invoiceId);
+  
+  if (inv) {
+    // For a real app, you would generate a unique share token and store it server-side
+    // For this demo, we'll create a simple encoded data URL
+    const invoiceData = {
+      number: inv.number,
+      clientName: inv.clientName,
+      date: inv.date,
+      total: inv.grandTotal
+    };
+    
+    const encodedData = btoa(JSON.stringify(invoiceData));
+    const baseUrl = window.location.origin + window.location.pathname;
+    const shareUrl = `${baseUrl}?share=${encodedData}`;
+    
+    $('share-link').value = shareUrl;
+  } else {
+    $('share-link').value = 'Invoice not found';
+  }
+}
+
+function executeShare() {
+  const method = $('share-method').value;
+  const invoiceId = $('share-modal').dataset.invoiceId;
+  
+  if (method === 'email') {
+    const email = $('share-email').value.trim();
+    if (!email) {
+      alert('Please enter recipient email address');
+      return;
+    }
+    
+    if (invoiceId) {
+      emailInvoice(invoiceId);
+    } else {
+      emailInvoice();
+    }
+    closeShareModal();
+    
+  } else if (method === 'link') {
+    const linkInput = $('share-link');
+    linkInput.select();
+    document.execCommand('copy');
+    alert('Link copied to clipboard!');
+    closeShareModal();
+    
+  } else if (method === 'whatsapp') {
+    const message = $('share-whatsapp-message').value.trim() || 
+                   'Please find your invoice attached.';
+    
+    let whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(message);
+    
+    if (invoiceId) {
+      const invoices = loadJSON(INVOICES_KEY, []) || [];
+      const inv = invoices.find(i => i.id === invoiceId);
+      if (inv) {
+        const invoiceInfo = `Invoice: ${inv.number}\nClient: ${inv.clientName}\nDate: ${inv.date}\nTotal: ${money(inv.currency, inv.grandTotal)}`;
+        whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(`${message}\n\n${invoiceInfo}`);
+      }
+    }
+    
+    window.open(whatsappUrl, '_blank');
+    closeShareModal();
+    
+  } else if (method === 'download') {
+    if (invoiceId) {
+      downloadInvoicePDF(invoiceId);
+    } else {
+      downloadInvoicePDF();
+    }
+    closeShareModal();
+  }
+}
+
+// Share button event listeners
+$('btn-share').addEventListener('click', () => {
+  openShareModal();
+});
+
+$('btn-share-invoice').addEventListener('click', () => {
+  // Share current invoice
+  const inv = gatherInvoiceForm();
+  if (!inv.clientName) {
+    alert('Please save the invoice first before sharing');
+    return;
+  }
+  openShareModal(inv.id);
+});
+
+$('share-close').addEventListener('click', closeShareModal);
+$('share-method').addEventListener('change', updateShareMethod);
+$('copy-link').addEventListener('click', () => {
+  const linkInput = $('share-link');
+  linkInput.select();
+  document.execCommand('copy');
+  alert('Link copied to clipboard!');
+});
+$('share-execute').addEventListener('click', executeShare);
+
+// Bulk share from history
+$('btn-share-bulk').addEventListener('click', () => {
+  const checked = document.querySelectorAll('.history-check:checked');
+  if (checked.length === 0) {
+    alert('Please select invoices to share');
+    return;
+  }
+  
+  if (checked.length === 1) {
+    const invoiceId = checked[0].dataset.id;
+    openShareModal(invoiceId);
+  } else {
+    alert(`You've selected ${checked.length} invoices. Please share them individually or download as PDFs.`);
+  }
+});
+
+/* ========== HISTORY MANAGEMENT ========== */
+function renderHistory() {
+  const invoices = loadJSON(INVOICES_KEY, []) || [];
+  const tbody = $('history-table-body');
+  const searchTerm = ($('history-search').value || '').toLowerCase();
+  const filterStatus = $('history-filter').value;
+  
+  tbody.innerHTML = '';
+  
+  // Filter and sort invoices
+  const filtered = invoices
+    .filter(inv => {
+      // Status filter
+      if (filterStatus !== 'all' && inv.status !== filterStatus) return false;
+      
+      // Search filter
+      if (searchTerm) {
+        const clientMatch = (inv.clientName || '').toLowerCase().includes(searchTerm);
+        const numberMatch = (inv.number || '').toLowerCase().includes(searchTerm);
+        return clientMatch || numberMatch;
+      }
+      
+      return true;
+    })
+    .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+  
+  // Render table rows
+  filtered.forEach((inv, index) => {
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-slate-50';
+    tr.innerHTML = `
+      <td class="p-2 text-center"><input type="checkbox" class="history-check" data-id="${inv.id}" /></td>
+      <td class="p-2 text-xs">${index + 1}</td>
+      <td class="p-2 font-medium text-xs">${inv.number}</td>
+      <td class="p-2 text-xs">${inv.clientName || '-'}</td>
+      <td class="p-2 text-xs">${inv.date}</td>
+      <td class="p-2 text-right font-medium text-xs">${money(inv.currency, inv.grandTotal || 0)}</td>
+      <td class="p-2 text-center">${statusPill(inv.status)}</td>
+      <td class="p-2 text-center no-print">
+        <div class="flex gap-1 justify-center">
+          <button class="icon-btn secondary-btn icon-btn-sm" onclick="openInvoiceModal('${inv.id}')" title="View">
+            <i class="fas fa-eye"></i>
+          </button>
+          <button class="icon-btn secondary-btn icon-btn-sm" onclick="loadInvoiceForEdit('${inv.id}')" title="Edit">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button class="icon-btn secondary-btn icon-btn-sm" onclick="downloadInvoicePDF('${inv.id}')" title="Download PDF">
+            <i class="fas fa-file-pdf"></i>
+          </button>
+          <button class="icon-btn success-btn icon-btn-sm" onclick="openShareModal('${inv.id}')" title="Share">
+            <i class="fas fa-share-alt"></i>
+          </button>
+          <button class="icon-btn danger-btn icon-btn-sm" onclick="deleteInvoice('${inv.id}')" title="Delete">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  
+  // Add event listeners to checkboxes
+  document.querySelectorAll('.history-check').forEach(cb => {
+    cb.addEventListener('change', updateBulkToolbar);
+  });
+  
+  updateBulkToolbar();
+}
+
+function renderSavedList() {
+  const invoices = loadJSON(INVOICES_KEY, []) || [];
+  const container = $('saved-list');
+  
+  container.innerHTML = '';
+  
+  if (invoices.length === 0) {
+    container.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No saved invoices yet</div>';
+    return;
+  }
+  
+  // Show latest 5 invoices
+  invoices
+    .slice()
+    .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))
+    .slice(0, 5)
+    .forEach(inv => {
+      const div = document.createElement('div');
+      div.className = 'flex items-center justify-between py-2 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 px-1 rounded';
+      div.innerHTML = `
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-medium truncate">${inv.number}</div>
+          <div class="text-xs text-slate-500 truncate">${inv.clientName || '-'} • ${inv.date}</div>
+        </div>
+        <div class="flex gap-1">
+          <button class="icon-btn secondary-btn icon-btn-sm" onclick="openInvoiceModal('${inv.id}')" title="View">
+            <i class="fas fa-eye"></i>
+          </button>
+          <button class="icon-btn secondary-btn icon-btn-sm" onclick="downloadInvoicePDF('${inv.id}')" title="PDF">
+            <i class="fas fa-file-pdf"></i>
+          </button>
+          <button class="icon-btn success-btn icon-btn-sm" onclick="openShareModal('${inv.id}')" title="Share">
+            <i class="fas fa-share-alt"></i>
+          </button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+}
+
+// History search and filter
+$('history-search').addEventListener('input', renderHistory);
+$('history-filter').addEventListener('change', renderHistory);
+
+/* ========== BULK ACTIONS ========== */
+function updateBulkToolbar() {
+  const checked = document.querySelectorAll('.history-check:checked');
+  const toolbar = $('bulk-toolbar');
+  toolbar.style.display = checked.length > 0 ? 'block' : 'none';
+}
+
+$('history-check-all').addEventListener('change', (e) => {
+  document.querySelectorAll('.history-check').forEach(cb => {
+    cb.checked = e.target.checked;
+  });
+  updateBulkToolbar();
+});
+
+$('bulk-delete').addEventListener('click', () => {
+  const checked = document.querySelectorAll('.history-check:checked');
+  if (checked.length === 0) {
+    alert('Please select invoices to delete');
+    return;
+  }
+  
+  if (!confirm(`Delete ${checked.length} selected invoice(s)?`)) return;
+  
+  const ids = Array.from(checked).map(cb => cb.dataset.id);
+  let invoices = loadJSON(INVOICES_KEY, []) || [];
+  invoices = invoices.filter(inv => !ids.includes(inv.id));
+  
+  saveJSON(INVOICES_KEY, invoices);
+  renderHistory();
+  renderSavedList();
+  alert(`${checked.length} invoice(s) deleted successfully`);
+});
+
+$('bulk-status').addEventListener('change', (e) => {
+  const status = e.target.value;
+  if (!status) return;
+  
+  const checked = document.querySelectorAll('.history-check:checked');
+  if (checked.length === 0) {
+    alert('Please select invoices to update');
+    return;
+  }
+  
+  const ids = Array.from(checked).map(cb => cb.dataset.id);
+  let invoices = loadJSON(INVOICES_KEY, []) || [];
+  
+  invoices.forEach(inv => {
+    if (ids.includes(inv.id)) {
+      inv.status = status;
+      inv.updatedAt = new Date().toISOString();
+    }
+  });
+  
+  saveJSON(INVOICES_KEY, invoices);
+  renderHistory();
+  renderSavedList();
+  
+  e.target.value = '';
+  alert(`Status updated for ${checked.length} invoice(s)`);
+});
+
+$('bulk-pdf').addEventListener('click', async () => {
+  const checked = document.querySelectorAll('.history-check:checked');
+  if (checked.length === 0) {
+    alert('Please select invoices to download');
+    return;
+  }
+  
+  if (checked.length > 5) {
+    if (!confirm(`You are about to download ${checked.length} PDF files. This may take a while. Continue?`)) return;
+  }
+  
+  const ids = Array.from(checked).map(cb => cb.dataset.id);
+  for (const id of ids) {
+    await downloadInvoicePDF(id);
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  
+  alert(`${checked.length} PDF file(s) downloaded`);
+});
+
+$('bulk-print').addEventListener('click', () => {
+  const checked = document.querySelectorAll('.history-check:checked');
+  if (checked.length === 0) {
+    alert('Please select invoices to print');
+    return;
+  }
+  
+  if (checked.length > 3) {
+    if (!confirm(`You are about to print ${checked.length} invoices. This may open multiple print dialogs. Continue?`)) return;
+  }
+  
+  const ids = Array.from(checked).map(cb => cb.dataset.id);
+  let printed = 0;
+  
+  const printNext = () => {
+    if (printed >= ids.length) return;
+    
+    const id = ids[printed];
+    loadInvoiceForEdit(id);
+    calculateAndRender();
+    
+    setTimeout(() => {
+      window.print();
+      printed++;
+      if (printed < ids.length) {
+        setTimeout(printNext, 1000);
+      }
+    }, 500);
+  };
+  
+  printNext();
+});
+
+$('bulk-email').addEventListener('click', () => {
+  const checked = document.querySelectorAll('.history-check:checked');
+  if (checked.length === 0) {
+    alert('Please select invoices to email');
+    return;
+  }
+  
+  if (checked.length === 1) {
+    const invoiceId = checked[0].dataset.id;
+    emailInvoice(invoiceId);
+  } else {
+    alert('Please email invoices individually or download them as PDFs to send together.');
+  }
+});
+
+/* ========== MODAL FUNCTIONS ========== */
+function openInvoiceModal(id) {
+  const invoices = loadJSON(INVOICES_KEY, []) || [];
+  const inv = invoices.find(i => i.id === id);
+  
+  if (!inv) {
+    alert('Invoice not found');
+    return;
+  }
+  
+  const modalBody = $('modal-body');
+  const sym = inv.currency || '₹';
+  
+  modalBody.innerHTML = `
+    <div class="fade-in">
+      <div class="flex justify-between items-start">
+        <div>
+          <img src="${inv.logo || ''}" 
+               onerror="this.src='/mnt/data/logo.png'" class="h-12 object-contain" alt="Logo" />
+          <div class="text-xs text-slate-600 whitespace-pre-line mt-2">
+            ${inv.company.name || ''}
+            ${inv.company.address ? '\n' + inv.company.address : ''}
+            ${inv.company.contact ? '\n' + inv.company.contact : ''}
+            ${inv.company.gstin ? '\nGSTIN: ' + inv.company.gstin : ''}
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="font-bold text-lg">${inv.number}</div>
+          <div class="text-xs text-slate-500">${inv.date}</div>
+          <div class="mt-1">${statusPill(inv.status)}</div>
+        </div>
+      </div>
+      
+      <hr class="my-4 border-slate-200" />
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <div class="font-semibold text-sm">Bill To</div>
+          <div class="text-xs text-slate-600 whitespace-pre-line mt-1">
+            ${inv.clientName || ''}
+            ${inv.clientPhone ? '\nPhone: ' + inv.clientPhone : ''}
+            ${inv.clientAddress ? '\n' + inv.clientAddress : ''}
+            ${inv.clientEmail ? '\n' + inv.clientEmail : ''}
+          </div>
+        </div>
+        <div>
+          <div class="font-semibold text-sm">Payment Details</div>
+          <div class="text-xs text-slate-600 whitespace-pre-line mt-1">
+            ${inv.company.bank || ''}
+          </div>
+        </div>
+      </div>
+      
+      <div class="mt-4">
+        <table class="w-full text-xs">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="p-2 text-left">#</th>
+              <th class="p-2 text-left">Item</th>
+              <th class="p-2 text-right">Qty</th>
+              <th class="p-2 text-right">Rate</th>
+              <th class="p-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${inv.items.map((item, idx) => `
+              <tr>
+                <td class="p-2">${idx + 1}</td>
+                <td class="p-2">${item.desc || item.service || ''}</td>
+                <td class="p-2 text-right">${item.qty}</td>
+                <td class="p-2 text-right">${money(sym, item.price)}</td>
+                <td class="p-2 text-right">${money(sym, item.line)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="mt-4 flex justify-end">
+        <div class="w-64 text-sm space-y-1">
+          <div class="flex justify-between"><span class="text-slate-600">Subtotal</span><span>${money(sym, inv.subtotal || 0)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-600">Tax</span><span>${money(sym, inv.taxAmount || 0)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-600">Discount</span><span>${money(sym, inv.discount || 0)}</span></div>
+          <hr class="my-2 border-slate-200" />
+          <div class="flex justify-between font-bold text-lg"><span>Total</span><span>${money(sym, inv.grandTotal || 0)}</span></div>
+        </div>
+      </div>
+      
+      <div class="mt-6">
+        <div class="font-semibold text-sm">Description</div>
+        <div class="text-xs text-slate-600 whitespace-pre-line mt-1 border border-slate-200 rounded p-3">
+          ${inv.description || 'No description provided'}
+        </div>
+      </div>
+      
+      <div class="mt-6" style="float: right; text-align: right; width: 200px;">
+        <div class="font-semibold text-sm">Authorized Signature</div>
+        <div class="border border-slate-200 rounded p-3 h-28 flex items-center justify-center mt-1">
+          ${inv.adminSignature ? 
+            `<img src="${inv.adminSignature}" class="max-h-20 object-contain" alt="Signature" />` : 
+            '<span class="text-slate-400 text-xs">No signature</span>'}
+        </div>
+        <div class="sig-line">Authorized Signature</div>
+      </div>
+      
+      <div class="mt-6" style="clear: both;">
+        <div class="font-semibold text-sm">Terms & Conditions</div>
+        <ul class="list-disc pl-4 text-xs text-slate-600 mt-1 space-y-1">
+          ${(inv.terms || loadTerms()).map(term => `<li>${term}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+  
+  const modal = $('invoice-modal');
+  modal.dataset.currentId = id;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+// Modal button handlers
+$('modal-close').addEventListener('click', () => {
+  $('invoice-modal').classList.add('hidden');
+  $('invoice-modal').classList.remove('flex');
+});
+
+$('modal-delete').addEventListener('click', () => {
+  const id = $('invoice-modal').dataset.currentId;
+  if (!id) return;
+  
+  if (!confirm('Delete this invoice?')) return;
+  
+  deleteInvoice(id);
+  $('invoice-modal').classList.add('hidden');
+  $('invoice-modal').classList.remove('flex');
+});
+
+$('modal-edit').addEventListener('click', () => {
+  const id = $('invoice-modal').dataset.currentId;
+  if (!id) return;
+  
+  $('invoice-modal').classList.add('hidden');
+  $('invoice-modal').classList.remove('flex');
+  loadInvoiceForEdit(id);
+});
+
+$('modal-download').addEventListener('click', () => {
+  const id = $('invoice-modal').dataset.currentId;
+  if (!id) return;
+  
+  downloadInvoicePDF(id);
+});
+
+$('modal-print').addEventListener('click', () => {
+  const id = $('invoice-modal').dataset.currentId;
+  if (!id) return;
+  
+  loadInvoiceForEdit(id);
+  calculateAndRender();
+  setTimeout(() => window.print(), 100);
+});
+
+$('modal-email').addEventListener('click', () => {
+  const id = $('invoice-modal').dataset.currentId;
+  if (!id) return;
+  
+  emailInvoice(id);
+});
+
+$('modal-share').addEventListener('click', () => {
+  const id = $('invoice-modal').dataset.currentId;
+  if (!id) return;
+  
+  openShareModal(id);
+});
+
+/* ========== LOAD INVOICE FOR EDITING ========== */
+function loadInvoiceForEdit(id) {
+  const invoices = loadJSON(INVOICES_KEY, []) || [];
+  const inv = invoices.find(i => i.id === id);
+  
+  if (!inv) {
+    alert('Invoice not found');
+    return;
+  }
+  
+  currentInvoiceId = inv.id;
+  
+  // Set company selection
+  const companies = getCompanies();
+  const matchingCompany = companies.find(c => c.name === inv.company.name);
+  if (matchingCompany) {
+    localStorage.setItem(SELECTED_COMPANY_KEY, matchingCompany.id);
+    populateCompanies();
+    applySelectedCompany();
+  }
+  
+  // Set client information
+  $('client-name').value = inv.clientName || '';
+  $('client-phone').value = inv.clientPhone || '';
+  $('client-email').value = inv.clientEmail || '';
+  $('client-address').value = inv.clientAddress || '';
+  $('invoice-description').value = inv.description || '';
+  
+  // Set invoice metadata
+  $('invoice-number').value = inv.number || '';
+  $('invoice-date').value = inv.date || '';
+  $('invoice-status').value = inv.status || 'Pending';
+  $('currency').value = inv.currency || '₹';
+  $('tax-slab').value = inv.taxRate || 0.18;
+  $('tax-mode').value = inv.taxMode || 'cgst';
+  $('discount').value = inv.discount || 0;
+  
+  // Set items
+  $('items-body').innerHTML = '';
+  (inv.items || []).forEach(item => {
+    addItemRow({
+      desc: item.desc || '',
+      service: item.service || '',
+      qty: item.qty || 1,
+      price: item.price || 0
+    });
+  });
+  
+  // Update button text
+  $('btn-save').textContent = 'Update Invoice';
+  
+  showTab('create');
+  calculateAndRender();
+}
+
+/* ========== DELETE INVOICE ========== */
+function deleteInvoice(id) {
+  if (!confirm('Delete this invoice?')) return;
+  
+  const invoices = loadJSON(INVOICES_KEY, []) || [];
+  const filtered = invoices.filter(inv => inv.id !== id);
+  
+  saveJSON(INVOICES_KEY, filtered);
+  renderHistory();
+  renderSavedList();
+  
+  // If we're currently editing this invoice, clear the form
+  if (currentInvoiceId === id) {
+    prepareNewInvoice();
+  }
+  
+  alert('Invoice deleted successfully');
+}
+
+window.deleteInvoice = deleteInvoice;
+window.openInvoiceModal = openInvoiceModal;
+window.loadInvoiceForEdit = loadInvoiceForEdit;
+window.openShareModal = openShareModal;
+
+/* ========== PDF EXPORT - FIXED ========== */
+async function downloadInvoicePDF(id) {
+  if (id) {
+    loadInvoiceForEdit(id);
+    // Wait for rendering to complete
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  
+  calculateAndRender();
+  
+  // Wait for images to load
+  await new Promise(resolve => setTimeout(resolve, 200));
+  
+  // Show print-only elements and hide screen-only elements for PDF generation
+  const preview = $('invoice-preview');
+  
+  // Store original classes
+  const originalClasses = preview.className;
+  
+  // Add PDF mode class
+  preview.classList.add('pdf-mode');
+  
+  // Show print elements, hide screen elements
+  preview.querySelectorAll('.print-only, .print-description, .print-signature, .print-terms').forEach(el => {
+    el.classList.remove('hidden');
+    // Force signature to right side
+    if (el.classList.contains('print-signature')) {
+      el.style.float = 'right';
+      el.style.textAlign = 'right';
+      el.style.width = '200px';
+      el.style.marginTop = '40px';
+      el.style.marginRight = '0';
+    }
+    if (el.classList.contains('print-description')) {
+      el.style.clear = 'both';
+    }
+  });
+  
+  preview.querySelectorAll('.screen-only, .edit-terms-btn').forEach(el => {
+    el.classList.add('hidden');
+  });
+  
+  const opt = {
+    margin: [15, 15, 15, 15], // Top, Right, Bottom, Left in mm
+    filename: ($('invoice-number').value || 'invoice') + '.pdf',
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { 
+      scale: 2, 
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff',
+      windowWidth: 800,
+      onclone: function(clonedDoc) {
+        // Ensure print styles are applied in the cloned document
+        const style = clonedDoc.createElement('style');
+        style.textContent = `
+          @media print {
+            body * { 
+              visibility: hidden;
+              margin: 0 !important;
+              padding: 0 !important;
+            }
+            #invoice-preview, #invoice-preview * { 
+              visibility: visible;
+              position: static !important;
+              box-shadow: none !important;
+              border: none !important;
+            }
+            #invoice-preview { 
+              position: static !important;
+              width: 100% !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: white !important;
+            }
+            .print-only, .print-description, .print-signature, .print-terms { 
+              display: block !important; 
+              position: static !important;
+              margin-top: 20px !important;
+            }
+            .print-signature {
+              float: right !important;
+              text-align: right !important;
+              width: 200px !important;
+              margin-top: 40px !important;
+              margin-right: 0 !important;
+            }
+            .print-description {
+              clear: both !important;
+            }
+            .screen-only, .edit-terms-btn, .no-print { 
+              display: none !important; 
+            }
+          }
+        `;
+        clonedDoc.head.appendChild(style);
+        
+        // Also ensure print elements are visible in clone
+        clonedDoc.querySelectorAll('.print-only, .print-description, .print-signature, .print-terms').forEach(el => {
+          el.classList.remove('hidden');
+          el.style.display = 'block';
+          // Force signature to right side
+          if (el.classList.contains('print-signature')) {
+            el.style.float = 'right';
+            el.style.textAlign = 'right';
+            el.style.width = '200px';
+            el.style.marginTop = '40px';
+            el.style.marginRight = '0';
+          }
+          if (el.classList.contains('print-description')) {
+            el.style.clear = 'both';
+          }
+        });
+        
+        clonedDoc.querySelectorAll('.screen-only, .edit-terms-btn').forEach(el => {
+          el.style.display = 'none';
+        });
+      }
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: 'a4', 
+      orientation: 'portrait',
+      compress: true
+    }
+  };
+  
+  try {
+    await html2pdf().set(opt).from(preview).save();
+  } catch (error) {
+    console.error('PDF generation error:', error);
+    alert('Error generating PDF. Please try again.');
+  } finally {
+    // Restore original state
+    preview.classList.remove('pdf-mode');
+    preview.className = originalClasses;
+    
+    // Hide print elements, show screen elements
+    preview.querySelectorAll('.print-only, .print-description, .print-signature, .print-terms').forEach(el => {
+      el.classList.add('hidden');
+      // Reset styles
+      el.style.float = '';
+      el.style.textAlign = '';
+      el.style.width = '';
+      el.style.marginTop = '';
+      el.style.marginRight = '';
+      el.style.clear = '';
+    });
+    
+    preview.querySelectorAll('.screen-only, .edit-terms-btn').forEach(el => {
+      el.classList.remove('hidden');
+    });
+  }
+}
+
+window.downloadInvoicePDF = downloadInvoicePDF;
+
+$('btn-pdf').addEventListener('click', () => downloadInvoicePDF());
+
+/* ========== PRINT - FIXED ========== */
+$('btn-print').addEventListener('click', () => {
+  calculateAndRender();
+  
+  // Show print-only elements for printing
+  document.querySelectorAll('.print-only, .print-description, .print-signature, .print-terms').forEach(el => {
+    el.classList.remove('hidden');
+    // Force signature to right side
+    if (el.classList.contains('print-signature')) {
+      el.style.float = 'right';
+      el.style.textAlign = 'right';
+      el.style.width = '200px';
+      el.style.marginTop = '40px';
+      el.style.marginRight = '0';
+    }
+    if (el.classList.contains('print-description')) {
+      el.style.clear = 'both';
+    }
+  });
+  
+  // Hide screen elements
+  document.querySelectorAll('.screen-only, .edit-terms-btn').forEach(el => {
+    el.classList.add('hidden');
+  });
+  
+  setTimeout(() => {
+    window.print();
+    
+    // Restore after printing
+    setTimeout(() => {
+      document.querySelectorAll('.print-only, .print-description, .print-signature, .print-terms').forEach(el => {
+        el.classList.add('hidden');
+        // Reset styles
+        el.style.float = '';
+        el.style.textAlign = '';
+        el.style.width = '';
+        el.style.marginTop = '';
+        el.style.marginRight = '';
+        el.style.clear = '';
+      });
+      
+      document.querySelectorAll('.screen-only, .edit-terms-btn').forEach(el => {
+        el.classList.remove('hidden');
+      });
+    }, 500);
+  }, 100);
+});
+
+/* ========== EMAIL ========== */
+function emailInvoice(id) {
+  if (id) loadInvoiceForEdit(id);
+  
+  calculateAndRender();
+  const inv = gatherInvoiceForm();
+  const totals = computeTotals(inv);
+  
+  const to = inv.clientEmail || '';
+  if (!to) {
+    alert('Please enter client email address in the client information section');
+    $('client-email').focus();
+    return;
+  }
+  
+  const subject = encodeURIComponent(`Invoice ${inv.number} from ${inv.company.name || 'Social Cults'}`);
+  const bodyLines = [
+    `Dear ${inv.clientName || 'Client'},`,
+    '',
+    `Please find attached invoice ${inv.number} dated ${inv.date}.`,
+    `Total Amount: ${money(inv.currency, totals.grandTotal)}`,
+    '',
+    `${inv.description || ''}`,
+    '',
+    'Please make payment at your earliest convenience.',
+    '',
+    'Best regards,',
+    inv.company.name || 'Social Cults',
+    inv.company.contact || ''
+  ];
+  
+  const body = encodeURIComponent(bodyLines.join('\n'));
+  window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+}
+
+window.emailInvoice = emailInvoice;
+
+$('btn-email').addEventListener('click', () => emailInvoice());
+
+/* ========== TAB MANAGEMENT ========== */
+function showTab(tabName) {
+  // Hide all tabs
+  document.querySelectorAll('[id^="tab-"]').forEach(el => {
+    el.classList.add('hidden');
+  });
+  
+  // Remove active class from all tab buttons
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+    btn.classList.add('bg-white', 'text-slate-700');
+  });
+  
+  // Show selected tab
+  $(`tab-${tabName}`).classList.remove('hidden');
+  
+  // Add active class to selected button
+  $(`btn-${tabName === 'create' ? 'create-invoice' : tabName}`).classList.add('active');
+  $(`btn-${tabName === 'create' ? 'create-invoice' : tabName}`).classList.remove('bg-white', 'text-slate-700');
+  
+  // If showing history, render it
+  if (tabName === 'history') {
+    renderHistory();
+  }
+}
+
+$('btn-create-invoice').addEventListener('click', () => showTab('create'));
+$('btn-history').addEventListener('click', () => showTab('history'));
+
+/* ========== INITIALIZATION ========== */
+function init() {
+  // Initialize invoice serial if not exists
+  if (!localStorage.getItem(INVOICE_SERIAL_KEY)) {
+    localStorage.setItem(INVOICE_SERIAL_KEY, '0');
+  }
+  
+  // Initialize companies if empty
+  const companies = getCompanies();
+  if (companies.length === 0) {
+    // Add a default company
+    const defaultCompany = {
+      id: 'cmp_default_' + Date.now(),
+      name: 'Social Cults Agency',
+      address: '123 Creative Street, New Delhi, India',
+      contact: 'contact@socialcults.com | +91 9876543210',
+      gstin: 'GSTIN123456789',
+      bank: 'Example Bank\nA/C: 1234567890\nIFSC: EXMP0001234',
+      logo: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    companies.push(defaultCompany);
+    saveCompanies(companies);
+    localStorage.setItem(SELECTED_COMPANY_KEY, defaultCompany.id);
+  }
+  
+  // Load companies, signatures, and terms
+  populateCompanies();
+  loadSignaturePreview();
+  renderTerms();
+  
+  // Set default date
+  $('invoice-date').valueAsDate = new Date();
+  
+  // Prepare new invoice
+  prepareNewInvoice();
+  
+  // Calculate and render initial state
+  calculateAndRender();
+  
+  // Render saved list
+  renderSavedList();
+  
+  // Add event listeners for auto-calculation
+  const autoCalcFields = [
+    'client-name', 'client-phone', 'client-email', 'client-address',
+    'invoice-status', 'currency', 'tax-slab', 'tax-mode', 'discount',
+    'invoice-description'
+  ];
+  
+  autoCalcFields.forEach(id => {
+    $(id).addEventListener('input', calculateAndRender);
+    $(id).addEventListener('change', calculateAndRender);
+  });
+  
+  // Set up storage event listener for cross-tab sync
+  window.addEventListener('storage', (e) => {
+    if (e.key === COMPANIES_KEY) {
+      populateCompanies();
+      applySelectedCompany();
+    }
+    if (e.key === ADMIN_SIG_KEY) loadSignaturePreview();
+    if (e.key === INVOICES_KEY) {
+      renderHistory();
+      renderSavedList();
+    }
+    if (e.key === TERMS_KEY) renderTerms();
+  });
+  
+  // Add keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+S to save invoice
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      $('btn-save').click();
+    }
+    // Ctrl+P to print
+    if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+      e.preventDefault();
+      $('btn-print').click();
+    }
+    // Ctrl+N for new invoice (when in create tab)
+    if ((e.ctrlKey || e.metaKey) && e.key === 'n' && !$('tab-create').classList.contains('hidden')) {
+      e.preventDefault();
+      prepareNewInvoice();
+    }
+    // Ctrl+Shift+S for share
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'S') {
+      e.preventDefault();
+      $('btn-share-invoice').click();
+    }
+    // Ctrl+T for terms editor
+    if ((e.ctrlKey || e.metaKey) && e.key === 't') {
+      e.preventDefault();
+      openTermsEditor();
+    }
+  });
+}
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
